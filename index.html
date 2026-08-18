@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time Network Congestion Control | Leaky Bucket Algorithm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Clas
+h+Display:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=
+swap" rel="stylesheet">
+  <!-- Fallback if Clash Display not available -->
+  <link
+href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;60
+0;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- ═══════════════════════════ HERO HEADER
+════════════════════════════════ -->
+<header class="hero">
+  <div class="hero-bg-shapes">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Real-Time Web App · Computer Networks Mini Project
+    </div>
+    <h1 class="hero-title">
+      Real-Time Network
+      <span class="hero-title-accent">Congestion Control</span>
+    </h1>
+
+
+    <p class="hero-sub">
+      A professional real-time dashboard that demonstrates how the <strong>Leaky Bucket
+Algorithm</strong> shapes bursty traffic into a stable output flow and drops overflow
+packets during congestion.
+    </p>
+    <div class="hero-tags">
+      <span class="tag">Real-Time Timers</span>
+      <span class="tag">Node.js Backend</span>
+      <span class="tag">Express API</span>
+      <span class="tag">Vanilla JS Dashboard</span>
+      <span class="tag">Traffic Shaping</span>
+    </div>
+  </div>
+</header>
+<!-- ═══════════════════════════ MAIN APP
+══════════════════════════════════ -->
+<main class="app-grid">
+  <!-- ── LEFT COLUMN
+────────────────────────────────────────────── -->
+  <div class="col-left">
+    <!-- Control Panel Card -->
+    <div class="card" id="controlCard">
+      <div class="card-head">
+        <div class="card-head-icon">⚙️</div>
+        <div>
+          <h2 class="card-title">Control Panel</h2>
+          <p class="card-sub">Configure traffic shaping parameters</p>
+        </div>
+        <div class="status-pill" id="statusPill">Idle</div>
+      </div>
+      <div class="section-label">Bucket Settings</div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Bucket Capacity</label>
+          <div class="input-wrap">
+            <input type="number" id="bucketCapacity" value="15" min="1" max="200"
+placeholder="e.g. 15">
+            <span class="input-unit">units</span>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Leak Rate</label>
+          <div class="input-wrap">
+            <input type="number" id="leakRate" value="3" min="1" max="100"
+placeholder="e.g. 3">
+
+            <span class="input-unit">/step</span>
+          </div>
+        </div>
+      </div>
+      <div class="section-label">Packet Settings</div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Packet Count</label>
+          <div class="input-wrap">
+            <input type="number" id="packetCount" value="5" min="1" max="50"
+placeholder="e.g. 5">
+            <span class="input-unit">pkts</span>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Packet Size</label>
+          <div class="input-wrap">
+            <input type="number" id="packetSize" value="1" min="1" max="10"
+placeholder="1–10">
+            <span class="input-unit">units</span>
+          </div>
+        </div>
+      </div>
+      <div class="section-label">Simulation Controls</div>
+      <div class="btn-grid">
+        <button class="btn btn-primary btn-wide" id="btnInit" onclick="apiInit()">
+          <span class="btn-icon">▶</span> Initialize
+        </button>
+        <button class="btn btn-success" id="btnAdd" onclick="apiAdd()" disabled>
+          <span class="btn-icon">＋</span> Add Packets
+        </button>
+        <button class="btn btn-blue" id="btnLeak" onclick="apiLeak()" disabled>
+          <span class="btn-icon">↓</span> Leak
+        </button>
+        <button class="btn btn-orange" id="btnStep" onclick="apiStep()" disabled>
+          <span class="btn-icon">⏭</span> Next Step
+        </button>
+        <button class="btn btn-purple" id="btnAuto" onclick="toggleAuto()" disabled>
+          <span class="btn-icon">⏯</span> Real-Time Run
+        </button>
+        <button class="btn btn-yellow" id="btnRandom" onclick="apiRandom()" disabled>
+          <span class="btn-icon">��</span> Random
+        </button>
+      </div>
+      <div class="auto-speed">
+        <label>Auto-run Speed</label>
+
+
+        <div class="speed-row">
+          <span class="speed-slow">Slow</span>
+          <input type="range" id="speedSlider" min="1" max="5" value="2" class="slider" title="Auto-run speed control">
+          <span class="speed-fast">Fast</span>
+          <span class="speed-val" id="speedVal">2×</span>
+        </div>
+      </div>
+      <button class="btn btn-reset btn-wide" id="btnReset" onclick="apiReset()">
+        ↺ Reset Simulation
+      </button>
+    </div>
+    <!-- Statistics Card -->
+    <div class="card stats-card">
+      <div class="card-head">
+        <div class="card-head-icon">��</div>
+        <div>
+          <h2 class="card-title">Live Statistics</h2>
+          <p class="card-sub">Real-time packet tracking</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="statGen">0</div>
+          <div class="stat-label">Generated</div>
+          <div class="stat-bar-track"><div class="stat-bar neutral" id="barGen"></div></div>
+        </div>
+        <div class="stat-box success">
+          <div class="stat-value green" id="statAcc">0</div>
+          <div class="stat-label">Accepted</div>
+          <div class="stat-bar-track"><div class="stat-bar green-bar"
+id="barAcc"></div></div>
+        </div>
+        <div class="stat-box danger">
+          <div class="stat-value red" id="statDrop">0</div>
+          <div class="stat-label">Dropped</div>
+          <div class="stat-bar-track"><div class="stat-bar red-bar"
+id="barDrop"></div></div>
+        </div>
+        <div class="stat-box info">
+          <div class="stat-value blue" id="statTx">0</div>
+          <div class="stat-label">Transmitted</div>
+          <div class="stat-bar-track"><div class="stat-bar blue-bar" id="barTx"></div></div>
+        </div>
+      </div>
+      <div class="loss-section">
+
+
+        <div class="loss-row">
+          <span class="loss-label">Packet Loss Rate</span>
+          <span class="loss-pct" id="lossPct">0.0%</span>
+        </div>
+        <div class="loss-track">
+          <div class="loss-fill" id="lossFill"></div>
+        </div>
+        <div class="loss-row" style="margin-top:8px">
+          <span class="loss-label">Bucket Fill Level</span>
+          <span class="loss-pct" id="fillPct" style="color:var(--accent)">0%</span>
+        </div>
+        <div class="loss-track">
+          <div class="fill-fill" id="fillFill"></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /col-left -->
+  <!-- ── CENTER COLUMN — VISUALIZATION
+──────────────────────────── -->
+  <div class="col-center">
+    <div class="card viz-card">
+      <div class="card-head">
+        <div class="card-head-icon">��</div>
+        <div>
+          <h2 class="card-title">Packet Visualization</h2>
+          <p class="card-sub">Watch packets flow through the bucket</p>
+        </div>
+        <div class="step-badge" id="stepBadge">Step 0</div>
+      </div>
+      <!-- Visualization Stage -->
+      <div class="viz-stage">
+        <!-- INCOMING ZONE -->
+        <div class="viz-zone incoming-zone">
+          <div class="zone-label">INCOMING PACKETS</div>
+          <div class="packet-lane" id="incomingLane">
+            <div class="empty-hint">No packets yet</div>
+          </div>
+        </div>
+        <!-- BUCKET + LEAK ANIMATION -->
+        <div class="bucket-column">
+          <!-- Arrow in -->
+          <div class="flow-arrow arrow-down" id="arrowIn">
+            <div class="arrow-pulse"></div>
+            <span>▼</span>
+
+
+          </div>
+          <!-- The Bucket -->
+          <div class="bucket-wrapper">
+            <div class="bucket-label-cap">
+              <span class="mono" id="labelCap">CAP: —</span>
+            </div>
+            <div class="bucket-body" id="bucketBody">
+              <div class="bucket-inner" id="bucketInner">
+                <div class="bucket-fill-bar" id="bucketFillBar"></div>
+                <div class="bucket-packets" id="bucketPackets"></div>
+                <div class="bucket-level-text" id="bucketLevelText">0 / 0</div>
+              </div>
+            </div>
+            <div class="bucket-base">
+              <div class="leak-nozzle">
+                <div class="nozzle-hole"></div>
+                <div class="leak-stream" id="leakStream">
+                  <div class="drop d1"></div>
+                  <div class="drop d2"></div>
+                  <div class="drop d3"></div>
+                </div>
+              </div>
+            </div>
+            <div class="bucket-label-rate">
+              <span class="mono" id="labelRate">RATE: —/step</span>
+            </div>
+          </div>
+          <!-- Arrow out -->
+          <div class="flow-arrow arrow-down" id="arrowOut">
+            <div class="arrow-pulse"></div>
+            <span>▼</span>
+          </div>
+        </div>
+        <!-- DROPPED ZONE -->
+        <div class="viz-zone dropped-zone">
+          <div class="zone-label drop-label">DROPPED ✕</div>
+          <div class="packet-lane" id="droppedLane">
+            <div class="empty-hint">No dropped packets</div>
+          </div>
+        </div>
+      </div><!-- /viz-stage -->
+      <!-- TRANSMITTED ZONE below bucket -->
+      <div class="transmitted-section">
+        <div class="zone-label tx-label">TRANSMITTED ✓</div>
+
+
+        <div class="packet-lane horizontal-lane" id="txLane">
+          <div class="empty-hint">No transmitted packets</div>
+        </div>
+      </div>
+      <!-- Step Summary Banner -->
+      <div class="step-summary" id="stepSummary">
+        <div class="summary-item">
+          <span class="sum-label">Arrived</span>
+          <span class="sum-val" id="sumArrived">—</span>
+        </div>
+        <div class="summary-sep">→</div>
+        <div class="summary-item">
+          <span class="sum-label">Accepted</span>
+          <span class="sum-val green" id="sumAccepted">—</span>
+        </div>
+        <div class="summary-sep">+</div>
+        <div class="summary-item">
+          <span class="sum-label">Dropped</span>
+          <span class="sum-val red" id="sumDropped">—</span>
+        </div>
+        <div class="summary-sep">|</div>
+        <div class="summary-item">
+          <span class="sum-label">Transmitted</span>
+          <span class="sum-val blue" id="sumTx">—</span>
+        </div>
+        <div class="summary-sep">|</div>
+        <div class="summary-item">
+          <span class="sum-label">In Bucket</span>
+          <span class="sum-val orange" id="sumBucket">—</span>
+        </div>
+      </div>
+    </div><!-- /viz-card -->
+  </div><!-- /col-center -->
+  <!-- ── RIGHT COLUMN
+────────────────────────────────────────────── -->
+  <div class="col-right">
+    <!-- Event Log Card -->
+    <div class="card log-card">
+      <div class="card-head">
+        <div class="card-head-icon">��</div>
+        <div>
+          <h2 class="card-title">Event Log</h2>
+          <p class="card-sub">Runtime packet events</p>
+        </div>
+        <button class="small-btn" onclick="clearLog()">Clear</button>
+
+
+      </div>
+      <div class="log-console" id="logConsole">
+        <div class="log-placeholder">Initialize the system to begin logging real-time packet
+events...</div>
+      </div>
+    </div>
+    <!-- Viva Proof Card -->
+    <div class="card viva-card">
+      <div class="card-head">
+        <div class="card-head-icon">��</div>
+        <div>
+          <h2 class="card-title">Viva Explanation</h2>
+          <p class="card-sub">Use this wording during review</p>
+        </div>
+      </div>
+      <div class="viva-box">
+        <strong>Real-time justification:</strong> Packets are generated and processed
+continuously during runtime using JavaScript timers. The backend applies queue capacity
+and fixed leak-rate rules, while the dashboard updates accepted, dropped, transmitted, and
+bucket-level values instantly.
+      </div>
+      <div class="viva-flow">
+        <span>Traffic Burst</span><b>→</b><span>Bucket
+Queue</span><b>→</b><span>Fixed Leak Rate</span><b>→</b><span>Drop
+Overflow</span>
+      </div>
+    </div>
+    <!-- Theory Card -->
+    <div class="card theory-card">
+      <div class="card-head collapsible" onclick="toggleTheory()">
+        <div class="card-head-icon">��</div>
+        <div>
+          <h2 class="card-title">Theory & Concepts</h2>
+          <p class="card-sub">Learn the algorithm</p>
+        </div>
+        <span class="collapse-icon" id="theoryIcon">▼</span>
+      </div>
+      <div class="theory-body" id="theoryBody">
+        <div class="theory-block">
+          <h3>�� What is the Leaky Bucket?</h3>
+          <p>The Leaky Bucket is a congestion control algorithm that models network traffic
+flow. Imagine a physical bucket with a small hole at the bottom — water (packets) pours in
+at any rate, but drips out at a constant fixed rate. If the bucket overflows, water is lost
+(packets dropped).</p>
+        </div>
+
+
+        <div class="theory-block">
+          <h3>⚙️ How it Controls Congestion</h3>
+          <p>The algorithm enforces a <strong>constant output rate</strong> regardless of
+bursty input. This converts irregular, variable-rate traffic into a smooth, uniform stream —
+preventing downstream links from being overwhelmed.</p>
+          <ul>
+            <li>Packets arrive at any rate</li>
+            <li>Bucket stores up to <em>capacity</em> units</li>
+            <li>Fixed <em>leak rate</em> units exit per interval</li>
+            <li>Overflow packets are discarded</li>
+          </ul>
+        </div>
+        <div class="theory-block">
+          <h3>�� Leaky Bucket vs Token Bucket</h3>
+          <div class="compare-grid">
+            <div class="compare-head">Feature</div>
+            <div class="compare-head">Leaky Bucket</div>
+            <div class="compare-head">Token Bucket</div>
+            <div class="compare-cell">Output Rate</div>
+            <div class="compare-cell yes">Strictly Fixed</div>
+            <div class="compare-cell flex">Variable (up to max)</div>
+            <div class="compare-cell">Burst Traffic</div>
+            <div class="compare-cell no">Not Allowed</div>
+            <div class="compare-cell yes">Allowed (token reserve)</div>
+            <div class="compare-cell">Implementation</div>
+            <div class="compare-cell">Simpler</div>
+            <div class="compare-cell">More Complex</div>
+            <div class="compare-cell">Use Case</div>
+            <div class="compare-cell">Traffic shaping</div>
+            <div class="compare-cell">Traffic policing</div>
+          </div>
+        </div>
+        <div class="theory-block">
+          <h3> Real-world Uses</h3>
+          <p>Used in <strong>ATM networks</strong>, <strong>VoIP systems</strong>,
+<strong>video streaming</strong>, and <strong>router QoS policies</strong> to ensure
+fair bandwidth allocation and prevent network congestion.</p>
+        </div>
+      </div>
+    </div>
+  </div><!-- /col-right -->
+
+
+</main>
+<!-- ═══════════════════════════ FOOTER
+════════════════════════════════════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-left">
+      <strong>Real-Time Network Congestion Control System</strong>
+      <span>· Leaky Bucket Algorithm · Computer Networks Mini Project</span>
+    </div>
+    <div class="footer-right">
+      <span class="tag">Single Laptop Ready</span>
+      <span class="tag">No Python</span>
+      <span class="tag">Real-Time Dashboard</span>
+    </div>
+  </div>
+</footer>
+<!-- Toast notifications -->
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="script.js"></script>
+</body>
+</html>
